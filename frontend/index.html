@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>5G/6G Smart City Simulation</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body { font-family: Arial; margin: 20px; }
+button { margin-right: 10px; padding: 6px 12px; cursor: pointer; }
+canvas { margin-top: 15px; }
+pre { background: #eee; padding: 10px; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<h2>Smart City + Edge Computing Demo</h2>
+
+<div>
+  <button onclick="setMode('4g')">4G</button>
+  <button onclick="setMode('5g')">5G</button>
+  <button onclick="setMode('6g')">6G</button>
+  <span id="mode">Mode: -</span>
+</div>
+
+<canvas id="trafficChart" height="100"></canvas>
+<canvas id="pollChart" height="100"></canvas>
+<pre id="info">Waiting for data...</pre>
+
+<script>
+const ws = new WebSocket("ws://localhost:8000/ws");
+
+ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    document.getElementById("mode").innerText = "Mode: " + m.mode;
+    addPoint(trc, m.sensor.traffic);
+    addPoint(pol, m.sensor.pollution);
+    document.getElementById("info").innerText =
+        "Latency: " + m.latency_ms + " ms\n" +
+        "Decision: " + m.decision;
+};
+
+function setMode(m) {
+    fetch("http://localhost:8000/mode/" + m, { method: "POST" });
+}
+
+const trc = new Chart(document.getElementById("trafficChart"), {
+    type: "line",
+    data: { labels: [], datasets: [{ label: "Traffic", data: [] }] },
+    options: { animation: false }
+});
+const pol = new Chart(document.getElementById("pollChart"), {
+    type: "line",
+    data: { labels: [], datasets: [{ label: "Pollution", data: [] }] },
+    options: { animation: false }
+});
+
+function addPoint(chart, val) {
+    chart.data.labels.push("");
+    chart.data.datasets[0].data.push(val);
+    if (chart.data.labels.length > 40) {
+        chart.data.labels.shift();
+        chart.data.datasets[0].data.shift();
+    }
+    chart.update();
+}
+</script>
+
+</body>
+</html>
